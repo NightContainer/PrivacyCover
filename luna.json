@@ -1,0 +1,6 @@
+{
+  "name": "Privacy Cover",
+  "author": "NightContainer",
+  "description": "Hide LiveContainer in the app switcher",
+  "longDescription": "Cover LiveContainer and multitask apps with a gradient, color or blur in the app switcher.\n\nApps running in normal mode aren't supported yet."
+}

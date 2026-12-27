@@ -1,0 +1,48 @@
+name: Build
+
+on:
+  pull_request:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Version
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          [[ "$TAG" =~ ^v?([0-9]+\.[0-9]+\.[0-9]+)$ ]] || { echo "::error::The tag must be a version, such as 0.1.0"; exit 1; }
+          echo "VERSION=${BASH_REMATCH[1]}" >> "$GITHUB_ENV"
+      - name: Build
+        run: bash build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: out/*.framework.zip
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'release'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: package
+      - name: Attach to the release
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" *.framework.zip --clobber
